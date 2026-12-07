@@ -69,42 +69,7 @@
  }
  
  pub fn exportDmabuf(
-@@ -150,33 +168,7 @@
-     display: *egl.Display,
-     context: *egl.Context,
- ) !Dmabuf {
--    // We disable GL_FRAMEBUFFER_SRGB while doing this blit, otherwise
--    // the values may be linearized as they're copied, but even though
--    // the draw framebuffer has a linear internal format, the values in
--    // it should be sRGB, not linear!
--    try gl.disable(gl.c.GL_FRAMEBUFFER_SRGB);
--    defer gl.enable(gl.c.GL_FRAMEBUFFER_SRGB) catch |err| {
--        log.err("Error re-enabling GL_FRAMEBUFFER_SRGB, err={}", .{err});
--    };
--
--    const read_bind = try self.framebuffer.bind(.read);
--    defer read_bind.unbind();
--
--    const draw_bind = try self.export_framebuffer.bind(.draw);
--    defer draw_bind.unbind();
--
--    try gl.blitFramebuffer(
--        0,
--        0,
--        @intCast(self.width),
--        @intCast(self.height),
--        0,
--        0,
--        @intCast(self.width),
--        @intCast(self.height),
--        .{ .color_buffer_bit = true },
--        .nearest,
--    );
-+    try self.blitExport();
- 
-     const image: *egl.Image = try .create(
-         display,
-@@ -214,6 +206,46 @@
+@@ -214,6 +232,15 @@
      };
  }
  
@@ -112,42 +77,11 @@
 +/// reference to its D3D12 resource, or null if this target isn't shared.
 +pub fn exportD3d12(self: *const Self) !?*d3d12.Resource {
 +    const shared = self.d3d12_texture orelse return null;
-+    try self.blitExport();
++    try self.blitToExport();
 +    d3d12.addRef(shared.resource);
 +    return shared.resource;
 +}
 +
-+/// Copy the rendered frame into `export_texture`.
-+fn blitExport(self: *const Self) !void {
-+    // We disable GL_FRAMEBUFFER_SRGB while doing this blit, otherwise
-+    // the values may be linearized as they're copied, but even though
-+    // the draw framebuffer has a linear internal format, the values in
-+    // it should be sRGB, not linear!
-+    try gl.disable(gl.c.GL_FRAMEBUFFER_SRGB);
-+    defer gl.enable(gl.c.GL_FRAMEBUFFER_SRGB) catch |err| {
-+        log.err("Error re-enabling GL_FRAMEBUFFER_SRGB, err={}", .{err});
-+    };
-+
-+    const read_bind = try self.framebuffer.bind(.read);
-+    defer read_bind.unbind();
-+
-+    const draw_bind = try self.export_framebuffer.bind(.draw);
-+    defer draw_bind.unbind();
-+
-+    try gl.blitFramebuffer(
-+        0,
-+        0,
-+        @intCast(self.width),
-+        @intCast(self.height),
-+        0,
-+        0,
-+        @intCast(self.width),
-+        @intCast(self.height),
-+        .{ .color_buffer_bit = true },
-+        .nearest,
-+    );
-+}
-+
- /// Read the current contents of the framebuffer into CPU memory.
+ /// Copy the rendered frame into `export_framebuffer`, flipped vertically.
  ///
- /// This is used by the CPU readback presentation fallback. The
+ /// OpenGL stores the bottom row first, but consumers of the frame expect

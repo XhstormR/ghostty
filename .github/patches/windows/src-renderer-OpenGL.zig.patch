@@ -52,7 +52,7 @@
      // Need to check version before trying to enable it
      if (major < MIN_VERSION_MAJOR or
          (major == MIN_VERSION_MAJOR and minor < MIN_VERSION_MINOR))
-@@ -263,10 +280,10 @@
+@@ -263,10 +276,10 @@
  
  /// Initialize a new render target which can be presented by this API.
  pub fn initTarget(self: *const OpenGL, width: usize, height: usize) !Target {
@@ -64,7 +64,7 @@
      });
  }
  
-@@ -280,8 +297,10 @@
+@@ -280,8 +293,10 @@
      presentation_health: rendererpkg.Health,
  ) !ExportedFrame {
      // We only export DMABUFs when the apprt can present them.
@@ -76,8 +76,8 @@
 +    if (builtin.os.tag != .windows and presentation_health == .healthy) {
          if (target.exportDmabuf(self.device.display, self.egl_context)) |dmabuf| {
              return .{ .dmabuf = dmabuf };
-         } else |_| {
-@@ -289,6 +308,16 @@
+         } else |err| {
+@@ -292,6 +307,16 @@
          }
      }
  
@@ -94,7 +94,7 @@
      return .{ .memory = .{
          .width = @intCast(target.width),
          .height = @intCast(target.height),
-@@ -301,6 +330,9 @@
+@@ -304,6 +329,9 @@
  pub const ExportedFrame = union(enum) {
      dmabuf: Dmabuf,
      memory: Memory,
@@ -104,7 +104,7 @@
  
      /// RGBA8 pixel data with premultiplied alpha, tightly packed
      /// (`width * 4` bytes per row), in CPU memory.
-@@ -319,6 +351,7 @@
+@@ -322,6 +350,7 @@
          switch (self) {
              .dmabuf => |v| v.deinit(),
              .memory => |v| v.deinit(),

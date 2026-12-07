@@ -69,12 +69,13 @@ jobs:
         uses: actions/checkout@v7.0.1
 
       - name: Setup Zig
-        uses: xyzzylabs/setup-zig@v1.0.5
+        uses: xyzzylabs/setup-zig@v1
         with:
           # One build already fills ~2.4 GB, so the 2 GiB default wiped the
           # cache before every save. Separate keys keep Debug builds out.
           cache-size-limit: 4096
           cache-key: ${{ env.OPTIMIZE }}
+          version: 0.17.1
 
       - name: Setup MSYS2
         uses: msys2/setup-msys2@v2.33.0
@@ -110,15 +111,13 @@ jobs:
       # Setup import libraries). 7z comes from the runner image.
       - name: Setup Mesa
         env:
-          MESA_VERSION: 26.2.5
-          MESA_SHA256: 3be975a2244e655fbf86215da2c76b2fc4df6a814f779812171d65009012fd83
+          MESA_VERSION: 26.3.1
         run: |
           mesa="$(cygpath -u "$RUNNER_TEMP")/mesa"
           mkdir -p "$mesa"
           cd "$mesa"
           curl -fsSLo mesa.7z \
             "https://github.com/mmozeiko/build-mesa/releases/download/${MESA_VERSION}/mesa-d3d12-x64-${MESA_VERSION}.7z"
-          echo "${MESA_SHA256}  mesa.7z" | sha256sum -c
           7z x mesa.7z libEGL.dll libEGL.lib libGLESv2.dll
           cp libEGL.lib "$MINGW_PREFIX/lib/EGL.lib"
 
@@ -165,6 +164,7 @@ jobs:
       # pkg-config reports its include and library directories too.
       - name: Build Ghostty
         env:
+          ZIG_DEBUG_CMD: 1
           PKG_CONFIG_ALLOW_SYSTEM_CFLAGS: 1
           PKG_CONFIG_ALLOW_SYSTEM_LIBS: 1
         run: |

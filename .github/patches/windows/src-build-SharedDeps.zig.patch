@@ -47,9 +47,10 @@
      // Freetype. We always include this even if our font backend doesn't
      // use it because Dear Imgui uses Freetype.
      _ = b.systemIntegrationOption("freetype", .{}); // Shows it in help
-@@ -723,7 +748,6 @@
+@@ -748,8 +748,7 @@
          .{ "gobject", "gobject2" },
          .{ "graphene", "graphene1" },
+         .{ "gsk", "gsk4" },
          .{ "gtk", "gtk4" },
 -        .{ "xlib", "xlib2" },
      };
